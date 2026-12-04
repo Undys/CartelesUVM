@@ -153,6 +153,29 @@ function normalizarTextoCarrera(str = '') {
         .toLowerCase();
 }
 
+// Helper para unificar nombres de carreras combinadas o legadas (ej. Fisioterapia y CFD van juntas)
+function normalizarCarreraIndividual(carreraRaw = '') {
+    const limpia = String(carreraRaw || '').trim();
+    if (!limpia) return '';
+    const norm = normalizarTextoCarrera(limpia);
+    if (
+        norm === 'fisioterapia' ||
+        norm === 'fisiologia' ||
+        norm === 'cfd' ||
+        norm === 'fisioterapia y cfd' ||
+        norm === 'fisiologia y cfd' ||
+        norm === 'cfd y fisioterapia' ||
+        norm === 'cfd y fisiologia' ||
+        norm === 'fisioterapia/cfd' ||
+        norm === 'fisioterapia - cfd' ||
+        norm === 'fisiologia/cfd' ||
+        norm === 'fisiologia - cfd'
+    ) {
+        return 'Fisioterapia y CFD';
+    }
+    return limpia;
+}
+
 // Helper para separar la lista de áreas/carreras de un profesor (soporta profesores multidisciplinarios sin límite de áreas)
 function dividirCarrerasProfesor(carreraRaw = '') {
     if (!carreraRaw) return [];
@@ -168,7 +191,9 @@ function dividirCarrerasProfesor(carreraRaw = '') {
         const protegido = item.replace(/arte\s*,\s*dise[ñn]o\s*y\s*arquitectura/gi, TOKEN_ARTE);
         const partes = protegido.split(/[|;,]+/);
         for (const p of partes) {
-            const restaurado = p.replace(new RegExp(TOKEN_ARTE, 'g'), 'Arte, Diseño y Arquitectura').trim();
+            const restaurado = normalizarCarreraIndividual(
+                p.replace(new RegExp(TOKEN_ARTE, 'g'), 'Arte, Diseño y Arquitectura').trim()
+            );
             if (!restaurado) continue;
             const claveNorm = normalizarTextoCarrera(restaurado);
             if (claveNorm && !vistos.has(claveNorm)) {
@@ -221,6 +246,7 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         c.includes('salud') ||
         c.includes('medicin') ||
         c.includes('fisioterapi') ||
+        c.includes('fisiologi') ||
         c.includes('nutricion') ||
         c.includes('enfermeri') ||
         c.includes('psicologi') ||
@@ -1019,6 +1045,41 @@ async function asegurarEsquemaYColumnas() {
         }
     } catch (e) {}
 
+    // 5b. Unificar registros previos de Fisioterapia / CFD en una sola carrera ("Fisioterapia y CFD")
+    try {
+        const [profesFisio] = await pool.query(
+            "SELECT id, carrera FROM profesores WHERE LOWER(carrera) LIKE '%fisiot%' OR LOWER(carrera) LIKE '%fisiol%' OR LOWER(carrera) LIKE '%cfd%'"
+        );
+        for (const p of profesFisio) {
+            const nuevaCar = normalizarCarrerasMultiples(p.carrera, 'Fisioterapia y CFD');
+            if (nuevaCar !== p.carrera) {
+                await pool.query('UPDATE profesores SET carrera = ? WHERE id = ?', [nuevaCar, p.id]);
+            }
+        }
+
+        const [usuariosFisio] = await pool.query(
+            "SELECT id, rol, carrera FROM usuarios WHERE LOWER(COALESCE(carrera, '')) LIKE '%fisiot%' OR LOWER(COALESCE(carrera, '')) LIKE '%fisiol%' OR LOWER(COALESCE(carrera, '')) LIKE '%cfd%'"
+        );
+        for (const u of usuariosFisio) {
+            const nuevaCar = u.rol === 'profesor'
+                ? normalizarCarrerasMultiples(u.carrera, 'Fisioterapia y CFD')
+                : normalizarCarreraIndividual(u.carrera);
+            if (nuevaCar && nuevaCar !== u.carrera) {
+                await pool.query('UPDATE usuarios SET carrera = ? WHERE id = ?', [nuevaCar, u.id]);
+            }
+        }
+
+        const [cartelesFisio] = await pool.query(
+            "SELECT id, carrera FROM carteles WHERE LOWER(carrera) LIKE '%fisiot%' OR LOWER(carrera) LIKE '%fisiol%' OR LOWER(carrera) LIKE '%cfd%'"
+        );
+        for (const c of cartelesFisio) {
+            const nuevaCar = normalizarCarreraIndividual(c.carrera);
+            if (nuevaCar && nuevaCar !== c.carrera) {
+                await pool.query('UPDATE carteles SET carrera = ? WHERE id = ?', [nuevaCar, c.id]);
+            }
+        }
+    } catch (e) {}
+
     // 6. Sincronizar bidireccionalmente profesores <-> usuarios
     await sincronizarProfesoresYUsuarios();
 
@@ -1079,7 +1140,7 @@ app.post('/api/registro', async (req, res) => {
         const mat = matricula.trim();
         const telVal = normalizarTelefono(telefono || celular || email || '') || null;
         const pass = password.trim();
-        const carreraVal = (carrera && carrera.trim()) ? carrera.trim() : 'Ingeniería';
+        const carreraVal = (carrera && carrera.trim()) ? normalizarCarreraIndividual(carrera) : 'Ingeniería';
         const semVal = parseInt(semestre) || 1;
 
         // Verificar si la matrícula o usuario ya existe
@@ -1446,7 +1507,7 @@ app.post('/api/admin/usuarios', async (req, res) => {
         const rawCarrera = carreras !== undefined ? carreras : carrera;
         const carreraVal = rolVal === 'profesor'
             ? normalizarCarrerasMultiples(rawCarrera, 'Ingeniería')
-            : ((typeof rawCarrera === 'string' && rawCarrera.trim()) ? rawCarrera.trim() : 'Ingeniería');
+            : ((typeof rawCarrera === 'string' && rawCarrera.trim()) ? normalizarCarreraIndividual(rawCarrera) : 'Ingeniería');
         const semVal = parseInt(semestre) || 1;
         const nivelVal = parseInt(nivel_asignado) || 1;
 
@@ -1638,7 +1699,7 @@ app.put('/api/admin/usuarios/:id/rol', async (req, res) => {
         const rawCarrera = carreras !== undefined ? carreras : carrera;
         const nuevaCarrera = nuevoRol === 'profesor'
             ? normalizarCarrerasMultiples(rawCarrera || user.carrera, 'Ingeniería')
-            : ((typeof rawCarrera === 'string' && rawCarrera.trim()) ? rawCarrera.trim() : (nuevoRol === 'admin' ? 'General' : (user.carrera || 'Ingeniería')));
+            : ((typeof rawCarrera === 'string' && rawCarrera.trim()) ? normalizarCarreraIndividual(rawCarrera) : (nuevoRol === 'admin' ? 'General' : (user.carrera || 'Ingeniería')));
         const nuevoNivel = parseInt(nivel_asignado) || user.nivel_asignado || 1;
         const passActualizada = (password && password.trim()) ? password.trim() : user.password;
         const rawTel = telefono !== undefined ? telefono : (celular !== undefined ? celular : email);
@@ -1730,7 +1791,7 @@ app.put('/api/admin/usuarios/:id', async (req, res) => {
         const rawCarrera = carreras !== undefined ? carreras : carrera;
         const car = rolFinal === 'profesor'
             ? normalizarCarrerasMultiples(rawCarrera || user.carrera, 'Ingeniería')
-            : (rawCarrera || user.carrera);
+            : normalizarCarreraIndividual(rawCarrera || user.carrera);
         const sem = semestre !== undefined ? parseInt(semestre) : user.semestre;
         const niv = nivel_asignado !== undefined ? parseInt(nivel_asignado) : user.nivel_asignado;
         const pass = (password && password.trim()) ? password.trim() : user.password;
@@ -2835,12 +2896,13 @@ app.post('/api/carteles', upload.single('archivo_pdf'), async (req, res) => {
             }
         }
 
+        const carreraCartel = normalizarCarreraIndividual(carrera) || 'Ingeniería';
         const query = `INSERT INTO carteles (usuario_id, nombre_equipo, participantes, carrera, semestre, nivel, titulo_cartel, clave, archivo_url, profesor_asesor_id, profesores_asesores_ids, profesores_asesores_nombres) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
         const [result] = await pool.query(query, [
             usrId,
             equipoCap,
             participantesMayus,
-            carrera,
+            carreraCartel,
             sem,
             nivel,
             tituloLimpio,

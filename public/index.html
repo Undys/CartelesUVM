@@ -181,8 +181,7 @@
                                 <option value="Nutrición">Nutrición</option>
                                 <option value="Enfermería">Enfermería</option>
                                 <option value="Psicología">Psicología</option>
-                                <option value="Fisioterapia">Fisioterapia</option>
-                                <option value="CFD">CFD</option>
+                                <option value="Fisioterapia y CFD">Fisioterapia y CFD</option>
                                 <option value="Medicina">Medicina</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias Sociales y Comunicación">
@@ -456,8 +455,7 @@
                                 <option value="Nutrición">Nutrición</option>
                                 <option value="Enfermería">Enfermería</option>
                                 <option value="Psicología">Psicología</option>
-                                <option value="Fisioterapia">Fisioterapia</option>
-                                <option value="CFD">CFD</option>
+                                <option value="Fisioterapia y CFD">Fisioterapia y CFD</option>
                                 <option value="Medicina">Medicina</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias Sociales y Comunicación">
@@ -1350,8 +1348,7 @@
                                 <option value="Nutrición">Nutrición</option>
                                 <option value="Enfermería">Enfermería</option>
                                 <option value="Psicología">Psicología</option>
-                                <option value="Fisioterapia">Fisioterapia</option>
-                                <option value="CFD">CFD</option>
+                                <option value="Fisioterapia y CFD">Fisioterapia y CFD</option>
                                 <option value="Medicina">Medicina</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias Sociales y Comunicación">
@@ -1485,8 +1482,7 @@
                             <option value="Nutrición">Nutrición</option>
                             <option value="Enfermería">Enfermería</option>
                             <option value="Psicología">Psicología</option>
-                            <option value="Fisioterapia">Fisioterapia</option>
-                            <option value="CFD">CFD</option>
+                            <option value="Fisioterapia y CFD">Fisioterapia y CFD</option>
                             <option value="Medicina">Medicina</option>
                         </optgroup>
                         <optgroup label="Área: Ciencias Sociales y Comunicación">
@@ -1995,6 +1991,30 @@
                 .toLowerCase();
         }
 
+        // Helper para unificar nombres de carreras combinadas o legadas (ej. Fisioterapia y CFD van juntas)
+        function normalizarCarreraIndividualFront(carreraRaw = '') {
+            const limpia = String(carreraRaw || '').trim();
+            if (!limpia) return '';
+            const norm = normalizarTextoCarreraFront(limpia);
+            if (norm === 'diseno') return 'Arte, Diseño y Arquitectura';
+            if (
+                norm === 'fisioterapia' ||
+                norm === 'fisiologia' ||
+                norm === 'cfd' ||
+                norm === 'fisioterapia y cfd' ||
+                norm === 'fisiologia y cfd' ||
+                norm === 'cfd y fisioterapia' ||
+                norm === 'cfd y fisiologia' ||
+                norm === 'fisioterapia/cfd' ||
+                norm === 'fisioterapia - cfd' ||
+                norm === 'fisiologia/cfd' ||
+                norm === 'fisiologia - cfd'
+            ) {
+                return 'Fisioterapia y CFD';
+            }
+            return limpia;
+        }
+
         // Helper para separar la lista de áreas/carreras de un profesor (soporta profesores multidisciplinarios sin límite de áreas)
         function dividirCarrerasProfesorFront(carreraRaw = '') {
             if (!carreraRaw) return [];
@@ -2010,7 +2030,9 @@
                 const protegido = item.replace(/arte\s*,\s*dise[ñn]o\s*y\s*arquitectura/gi, TOKEN_ARTE);
                 const partes = protegido.split(/[|;,]+/);
                 for (const p of partes) {
-                    const restaurado = p.replace(new RegExp(TOKEN_ARTE, 'g'), 'Arte, Diseño y Arquitectura').trim();
+                    const restaurado = normalizarCarreraIndividualFront(
+                        p.replace(new RegExp(TOKEN_ARTE, 'g'), 'Arte, Diseño y Arquitectura').trim()
+                    );
                     if (!restaurado) continue;
                     const claveNorm = normalizarTextoCarreraFront(restaurado);
                     if (claveNorm && !vistos.has(claveNorm)) {
@@ -2059,6 +2081,7 @@
                 c.includes('salud') ||
                 c.includes('medicin') ||
                 c.includes('fisioterapi') ||
+                c.includes('fisiologi') ||
                 c.includes('nutricion') ||
                 c.includes('enfermeri') ||
                 c.includes('psicologi') ||
@@ -2200,7 +2223,7 @@
             cont.appendChild(fila);
             const sel = fila.querySelector('.select-area-extra');
             if (sel && valorInicial) {
-                const valorMapeado = valorInicial === 'Diseño' ? 'Arte, Diseño y Arquitectura' : valorInicial;
+                const valorMapeado = normalizarCarreraIndividualFront(valorInicial);
                 sel.value = valorMapeado;
                 if (sel.value !== valorMapeado) {
                     const opt = document.createElement('option');
@@ -2219,7 +2242,7 @@
 
             const lista = dividirCarrerasProfesorFront(carreraRaw);
             const primera = lista.length > 0
-                ? (lista[0] === 'Diseño' ? 'Arte, Diseño y Arquitectura' : lista[0])
+                ? normalizarCarreraIndividualFront(lista[0])
                 : 'Ingeniería';
 
             if (selPrincipal) {
@@ -3357,7 +3380,7 @@
                 : '';
             reiniciarCamposAlumnos(nombreAlumnoInicial);
             if (usuarioActual && usuarioActual.carrera) {
-                document.getElementById('carrera').value = usuarioActual.carrera === 'Diseño' ? 'Arte, Diseño y Arquitectura' : usuarioActual.carrera;
+                document.getElementById('carrera').value = normalizarCarreraIndividualFront(usuarioActual.carrera);
             }
             cargarProfesoresSelects().then(() => {
                 reiniciarCamposAsesores();
