@@ -158,6 +158,7 @@ function normalizarCarreraIndividual(carreraRaw = '') {
     const limpia = String(carreraRaw || '').trim();
     if (!limpia) return '';
     const norm = normalizarTextoCarrera(limpia);
+    if (norm === 'quimica' || norm === 'quimicas') return 'Químicas';
     if (
         norm === 'fisioterapia' ||
         norm === 'fisiologia' ||
@@ -1045,34 +1046,34 @@ async function asegurarEsquemaYColumnas() {
         }
     } catch (e) {}
 
-    // 5b. Unificar registros previos de Fisioterapia / CFD en una sola carrera ("Fisioterapia y CFD")
+    // 5b. Normalizar carreras actualizadas en BD ("Fisioterapia y CFD", "Químicas")
     try {
-        const [profesFisio] = await pool.query(
-            "SELECT id, carrera FROM profesores WHERE LOWER(carrera) LIKE '%fisiot%' OR LOWER(carrera) LIKE '%fisiol%' OR LOWER(carrera) LIKE '%cfd%'"
+        const [profesNorm] = await pool.query(
+            "SELECT id, carrera FROM profesores WHERE LOWER(carrera) LIKE '%fisiot%' OR LOWER(carrera) LIKE '%fisiol%' OR LOWER(carrera) LIKE '%cfd%' OR LOWER(carrera) LIKE '%qu%mic%'"
         );
-        for (const p of profesFisio) {
-            const nuevaCar = normalizarCarrerasMultiples(p.carrera, 'Fisioterapia y CFD');
+        for (const p of profesNorm) {
+            const nuevaCar = normalizarCarrerasMultiples(p.carrera, 'Ingeniería');
             if (nuevaCar !== p.carrera) {
                 await pool.query('UPDATE profesores SET carrera = ? WHERE id = ?', [nuevaCar, p.id]);
             }
         }
 
-        const [usuariosFisio] = await pool.query(
-            "SELECT id, rol, carrera FROM usuarios WHERE LOWER(COALESCE(carrera, '')) LIKE '%fisiot%' OR LOWER(COALESCE(carrera, '')) LIKE '%fisiol%' OR LOWER(COALESCE(carrera, '')) LIKE '%cfd%'"
+        const [usuariosNorm] = await pool.query(
+            "SELECT id, rol, carrera FROM usuarios WHERE LOWER(COALESCE(carrera, '')) LIKE '%fisiot%' OR LOWER(COALESCE(carrera, '')) LIKE '%fisiol%' OR LOWER(COALESCE(carrera, '')) LIKE '%cfd%' OR LOWER(COALESCE(carrera, '')) LIKE '%qu%mic%'"
         );
-        for (const u of usuariosFisio) {
+        for (const u of usuariosNorm) {
             const nuevaCar = u.rol === 'profesor'
-                ? normalizarCarrerasMultiples(u.carrera, 'Fisioterapia y CFD')
+                ? normalizarCarrerasMultiples(u.carrera, 'Ingeniería')
                 : normalizarCarreraIndividual(u.carrera);
             if (nuevaCar && nuevaCar !== u.carrera) {
                 await pool.query('UPDATE usuarios SET carrera = ? WHERE id = ?', [nuevaCar, u.id]);
             }
         }
 
-        const [cartelesFisio] = await pool.query(
-            "SELECT id, carrera FROM carteles WHERE LOWER(carrera) LIKE '%fisiot%' OR LOWER(carrera) LIKE '%fisiol%' OR LOWER(carrera) LIKE '%cfd%'"
+        const [cartelesNorm] = await pool.query(
+            "SELECT id, carrera FROM carteles WHERE LOWER(carrera) LIKE '%fisiot%' OR LOWER(carrera) LIKE '%fisiol%' OR LOWER(carrera) LIKE '%cfd%' OR LOWER(carrera) LIKE '%qu%mic%'"
         );
-        for (const c of cartelesFisio) {
+        for (const c of cartelesNorm) {
             const nuevaCar = normalizarCarreraIndividual(c.carrera);
             if (nuevaCar && nuevaCar !== c.carrera) {
                 await pool.query('UPDATE carteles SET carrera = ? WHERE id = ?', [nuevaCar, c.id]);

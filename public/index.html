@@ -177,7 +177,7 @@
                             </optgroup>
                             <optgroup label="Área: Ciencias de la Salud">
                                 <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
-                                <option value="Química">Química</option>
+                                <option value="Químicas">Químicas</option>
                                 <option value="Nutrición">Nutrición</option>
                                 <option value="Enfermería">Enfermería</option>
                                 <option value="Psicología">Psicología</option>
@@ -451,7 +451,7 @@
                             </optgroup>
                             <optgroup label="Área: Ciencias de la Salud">
                                 <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
-                                <option value="Química">Química</option>
+                                <option value="Químicas">Químicas</option>
                                 <option value="Nutrición">Nutrición</option>
                                 <option value="Enfermería">Enfermería</option>
                                 <option value="Psicología">Psicología</option>
@@ -1344,7 +1344,7 @@
                             </optgroup>
                             <optgroup label="Área: Ciencias de la Salud">
                                 <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
-                                <option value="Química">Química</option>
+                                <option value="Químicas">Químicas</option>
                                 <option value="Nutrición">Nutrición</option>
                                 <option value="Enfermería">Enfermería</option>
                                 <option value="Psicología">Psicología</option>
@@ -1478,7 +1478,7 @@
                         </optgroup>
                         <optgroup label="Área: Ciencias de la Salud">
                             <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
-                            <option value="Química">Química</option>
+                            <option value="Químicas">Químicas</option>
                             <option value="Nutrición">Nutrición</option>
                             <option value="Enfermería">Enfermería</option>
                             <option value="Psicología">Psicología</option>
@@ -1997,6 +1997,7 @@
             if (!limpia) return '';
             const norm = normalizarTextoCarreraFront(limpia);
             if (norm === 'diseno') return 'Arte, Diseño y Arquitectura';
+            if (norm === 'quimica' || norm === 'quimicas') return 'Químicas';
             if (
                 norm === 'fisioterapia' ||
                 norm === 'fisiologia' ||
