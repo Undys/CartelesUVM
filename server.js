@@ -1019,21 +1019,8 @@ async function asegurarEsquemaYColumnas() {
         }
     } catch (e) {}
 
-    // 6. Sincronizar profesores existentes en la tabla usuarios si aún no están
-    try {
-        const [todosProfes] = await pool.query("SELECT * FROM profesores");
-        for (const p of todosProfes) {
-            const mat = 'prof_' + p.id;
-            const telVal = p.telefono || p.email || null;
-            const [uExist] = await pool.query("SELECT id FROM usuarios WHERE profesor_id = ? OR matricula = ?", [p.id, mat]);
-            if (uExist.length === 0) {
-                await pool.query(
-                    "INSERT INTO usuarios (nombre, matricula, telefono, email, password, rol, carrera, nivel_asignado, profesor_id) VALUES (?, ?, ?, ?, ?, 'profesor', ?, ?, ?)",
-                    [p.nombre.toUpperCase(), mat, telVal, p.email || null, p.password || '123456', p.carrera || 'Ingeniería', p.nivel_asignado || 1, p.id]
-                );
-            }
-        }
-    } catch (e) {}
+    // 6. Sincronizar bidireccionalmente profesores <-> usuarios
+    await sincronizarProfesoresYUsuarios();
 
     // 7. ADMIN DE RESPALDO DESDE .env (Solo se crea si NO existe ningún administrador en la BD y están definidas las variables en .env)
     try {
@@ -1263,19 +1250,102 @@ app.get('/api/estudiantes/:id/carteles', async (req, res) => {
     }
 });
 
+// Sincronización bidireccional segura entre las tablas `profesores` y `usuarios`
+// (cubre cargas directas en BD a `profesores` y usuarios con rol 'profesor' sin profesor_id, evitando duplicados por concurrencia)
+let promesaSyncProfesores = null;
+async function sincronizarProfesoresYUsuarios() {
+    if (!pool) return;
+    if (promesaSyncProfesores) {
+        return promesaSyncProfesores;
+    }
+    promesaSyncProfesores = (async () => {
+        try {
+            // 1. Usuarios con rol 'profesor' sin profesor_id -> vincular o crear en `profesores`
+            const [usuariosProfeSinId] = await pool.query(
+                "SELECT id, nombre, telefono, email, carrera, nivel_asignado, password FROM usuarios WHERE rol = 'profesor' AND profesor_id IS NULL"
+            );
+            for (const u of usuariosProfeSinId) {
+                try {
+                    const nombreU = convertirMayusculas(String(u.nombre || '').trim()) || `PROFESOR ${u.id}`;
+                    const telU = (u.telefono && String(u.telefono).trim())
+                        ? String(u.telefono).trim()
+                        : ((u.email && String(u.email).trim()) ? String(u.email).trim() : null);
+                    const emailU = (u.email && String(u.email).trim()) ? String(u.email).trim() : telU;
+                    const carreraU = normalizarCarrerasMultiples(u.carrera, 'Ingeniería');
+                    const nivelU = [1, 2, 3].includes(Number(u.nivel_asignado)) ? Number(u.nivel_asignado) : 1;
+                    const passU = (u.password && String(u.password).trim()) ? String(u.password).trim() : '123456';
+
+                    const [pExist] = await pool.query(`
+                        SELECT p.id
+                        FROM profesores p
+                        LEFT JOIN usuarios u2 ON u2.profesor_id = p.id
+                        WHERE u2.id IS NULL AND LOWER(TRIM(p.nombre)) = LOWER(TRIM(?))
+                        LIMIT 1
+                    `, [nombreU]);
+
+                    let profIdVincular;
+                    if (pExist.length > 0) {
+                        profIdVincular = pExist[0].id;
+                    } else {
+                        const [pIns] = await pool.query(
+                            'INSERT INTO profesores (nombre, telefono, email, carrera, nivel_asignado, password) VALUES (?, ?, ?, ?, ?, ?)',
+                            [nombreU, telU, emailU, carreraU, nivelU, passU]
+                        );
+                        profIdVincular = pIns.insertId;
+                    }
+                    await pool.query('UPDATE usuarios SET profesor_id = ? WHERE id = ?', [profIdVincular, u.id]);
+                } catch (errU) {
+                    console.warn(`[Sync usuario->profesor] Omitido usuario id=${u.id}:`, errU.message || errU.code);
+                }
+            }
+
+            // 2. Profesores en `profesores` que aún no tienen registro en `usuarios` -> crear en `usuarios`
+            const [profesSinUsuario] = await pool.query(`
+                SELECT p.*
+                FROM profesores p
+                LEFT JOIN usuarios u ON u.profesor_id = p.id
+                WHERE u.id IS NULL
+                ORDER BY p.id ASC
+            `);
+            for (const p of profesSinUsuario) {
+                try {
+                    const nombreP = convertirMayusculas(String(p.nombre || '').trim()) || `PROFESOR ${p.id}`;
+                    const telVal = (p.telefono && String(p.telefono).trim())
+                        ? String(p.telefono).trim()
+                        : ((p.email && String(p.email).trim()) ? String(p.email).trim() : null);
+                    const emailVal = (p.email && String(p.email).trim()) ? String(p.email).trim() : telVal;
+                    const carreraP = normalizarCarrerasMultiples(p.carrera, 'Ingeniería');
+                    const nivelP = [1, 2, 3].includes(Number(p.nivel_asignado)) ? Number(p.nivel_asignado) : 1;
+                    const passP = (p.password && String(p.password).trim()) ? String(p.password).trim() : '123456';
+
+                    if (!p.password || !String(p.password).trim()) {
+                        await pool.query('UPDATE profesores SET password = ? WHERE id = ?', [passP, p.id]);
+                    }
+
+                    const mat = await generarMatriculaUnica(nombreP, 'profesor', `prof_${p.id}`);
+                    await pool.query(
+                        "INSERT INTO usuarios (nombre, matricula, telefono, email, password, rol, carrera, nivel_asignado, profesor_id) VALUES (?, ?, ?, ?, ?, 'profesor', ?, ?, ?)",
+                        [nombreP, mat, telVal, emailVal, passP, carreraP, nivelP, p.id]
+                    );
+                } catch (errP) {
+                    console.warn(`[Sync profesor->usuario] Omitido profesor id=${p.id}:`, errP.message || errP.code);
+                }
+            }
+        } catch (errSync) {
+            console.warn('[Sync profesores<->usuarios]:', errSync.message || errSync.code);
+        } finally {
+            promesaSyncProfesores = null;
+        }
+    })();
+
+    return promesaSyncProfesores;
+}
+
 // Listar todos los usuarios para el Admin (Alumnos, Profesores y Admins) incluyendo carteles asignados a cada profesor
 app.get('/api/admin/usuarios', async (req, res) => {
     try {
-        // Asegurar que cualquier usuario con rol 'profesor' tenga su registro sincronizado en la tabla profesores
-        const [usuariosProfeSinId] = await pool.query("SELECT id, nombre, telefono, email, carrera, nivel_asignado, password FROM usuarios WHERE rol = 'profesor' AND profesor_id IS NULL");
-        for (const u of usuariosProfeSinId) {
-            const telU = u.telefono || u.email || null;
-            const [pIns] = await pool.query(
-                'INSERT INTO profesores (nombre, telefono, email, carrera, nivel_asignado, password) VALUES (?, ?, ?, ?, ?, ?)',
-                [u.nombre, telU, telU, u.carrera || 'Ingeniería', u.nivel_asignado || 1, u.password || '123456']
-            );
-            await pool.query('UPDATE usuarios SET profesor_id = ? WHERE id = ?', [pIns.insertId, u.id]);
-        }
+        // Sincronizar bidireccionalmente profesores <-> usuarios (incluye cargas directas en BD)
+        await sincronizarProfesoresYUsuarios();
 
         await limpiarAsignacionesDeAreasIncompatibles();
 
@@ -1897,16 +1967,7 @@ app.get('/api/admin/metricas', async (req, res) => {
 
 app.get('/api/profesores', async (req, res) => {
     try {
-        // Sincronizar cualquier usuario con rol 'profesor' que aún no tenga registro en la tabla profesores
-        const [usuariosProfeSinId] = await pool.query("SELECT id, nombre, telefono, email, carrera, nivel_asignado, password FROM usuarios WHERE rol = 'profesor' AND profesor_id IS NULL");
-        for (const u of usuariosProfeSinId) {
-            const telU = u.telefono || u.email || null;
-            const [pIns] = await pool.query(
-                'INSERT INTO profesores (nombre, telefono, email, carrera, nivel_asignado, password) VALUES (?, ?, ?, ?, ?, ?)',
-                [u.nombre, telU, telU, u.carrera || 'Ingeniería', u.nivel_asignado || 1, u.password || '123456']
-            );
-            await pool.query('UPDATE usuarios SET profesor_id = ? WHERE id = ?', [pIns.insertId, u.id]);
-        }
+        await sincronizarProfesoresYUsuarios();
 
         const [rows] = await pool.query('SELECT id, nombre, carrera, nivel_asignado FROM profesores ORDER BY nombre ASC');
         res.json(rows);
