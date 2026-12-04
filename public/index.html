@@ -176,7 +176,14 @@
                                 <option value="Contaduría Pública y Finanzas">Contaduría Pública y Finanzas</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias de la Salud">
-                                <option value="Ciencias de la Salud">Ciencias de la Salud</option>
+                                <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
+                                <option value="Química">Química</option>
+                                <option value="Nutrición">Nutrición</option>
+                                <option value="Enfermería">Enfermería</option>
+                                <option value="Psicología">Psicología</option>
+                                <option value="Fisioterapia">Fisioterapia</option>
+                                <option value="CFD">CFD</option>
+                                <option value="Medicina">Medicina</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias Sociales y Comunicación">
                                 <option value="Ciencias Sociales">Ciencias Sociales (Área General)</option>
@@ -232,6 +239,10 @@
                     <p class="mt-0.5 text-amber-900">
                         Usa las credenciales enviadas por el Administrador vía SMS directo a tu celular para visualizar y calificar tus carteles asignados.
                     </p>
+                </div>
+
+                <div id="juez-aviso-autollenado" class="hidden bg-emerald-50 border border-emerald-300 rounded-xl p-3 text-xs text-emerald-900 font-semibold leading-relaxed">
+                    Tu usuario y contraseña ya se llenaron automáticamente desde tu enlace personal. Solo presiona <strong>"Ingresar a Mi Dashboard de Evaluador"</strong>.
                 </div>
 
                 <form id="form-login-jueces" class="space-y-4">
@@ -440,7 +451,14 @@
                                 <option value="Contaduría Pública y Finanzas">Contaduría Pública y Finanzas</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias de la Salud">
-                                <option value="Ciencias de la Salud">Ciencias de la Salud</option>
+                                <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
+                                <option value="Química">Química</option>
+                                <option value="Nutrición">Nutrición</option>
+                                <option value="Enfermería">Enfermería</option>
+                                <option value="Psicología">Psicología</option>
+                                <option value="Fisioterapia">Fisioterapia</option>
+                                <option value="CFD">CFD</option>
+                                <option value="Medicina">Medicina</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias Sociales y Comunicación">
                                 <option value="Ciencias Sociales">Ciencias Sociales (Área General)</option>
@@ -815,6 +833,9 @@
                             </button>
                             <button onclick="abrirModalCrearUsuario('estudiante')" class="bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl text-xs font-bold shadow transition flex items-center gap-1.5">
                                 <span>+ Dar de Alta Usuario</span>
+                            </button>
+                            <button onclick="eliminarTodosProfesores()" class="bg-red-100 hover:bg-red-200 text-red-700 border border-red-300 px-3 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1">
+                                Borrar TODOS los profesores
                             </button>
                             <button onclick="cargarAdminUsuarios()" class="bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2 rounded-xl text-xs font-bold transition">
                                 Recargar
@@ -1324,7 +1345,14 @@
                                 <option value="Contaduría Pública y Finanzas">Contaduría Pública y Finanzas</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias de la Salud">
-                                <option value="Ciencias de la Salud">Ciencias de la Salud</option>
+                                <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
+                                <option value="Química">Química</option>
+                                <option value="Nutrición">Nutrición</option>
+                                <option value="Enfermería">Enfermería</option>
+                                <option value="Psicología">Psicología</option>
+                                <option value="Fisioterapia">Fisioterapia</option>
+                                <option value="CFD">CFD</option>
+                                <option value="Medicina">Medicina</option>
                             </optgroup>
                             <optgroup label="Área: Ciencias Sociales y Comunicación">
                                 <option value="Ciencias Sociales">Ciencias Sociales (Área General)</option>
@@ -1452,7 +1480,14 @@
                             <option value="Contaduría Pública y Finanzas">Contaduría Pública y Finanzas</option>
                         </optgroup>
                         <optgroup label="Área: Ciencias de la Salud">
-                            <option value="Ciencias de la Salud">Ciencias de la Salud</option>
+                            <option value="Ciencias de la Salud">Ciencias de la Salud (Área General)</option>
+                            <option value="Química">Química</option>
+                            <option value="Nutrición">Nutrición</option>
+                            <option value="Enfermería">Enfermería</option>
+                            <option value="Psicología">Psicología</option>
+                            <option value="Fisioterapia">Fisioterapia</option>
+                            <option value="CFD">CFD</option>
+                            <option value="Medicina">Medicina</option>
                         </optgroup>
                         <optgroup label="Área: Ciencias Sociales y Comunicación">
                             <option value="Ciencias Sociales">Ciencias Sociales (Área General)</option>
@@ -1858,6 +1893,10 @@
                     <span class="text-rose-900 font-bold">Usuario pre-llenado:</span>
                     <code id="modal-qr-profe-usuario" class="bg-white text-rose-900 border border-rose-300 px-2 py-0.5 rounded font-mono font-black"></code>
                 </div>
+                <div id="modal-qr-profe-pass-row" class="hidden flex justify-between items-center gap-2">
+                    <span class="text-rose-900 font-bold">Contraseña pre-llenada:</span>
+                    <code id="modal-qr-profe-pass" class="bg-white text-emerald-800 border border-emerald-300 px-2 py-0.5 rounded font-mono font-black"></code>
+                </div>
             </div>
 
             <!-- Contenedor del Código QR -->
@@ -2023,6 +2062,10 @@
                 c.includes('nutricion') ||
                 c.includes('enfermeri') ||
                 c.includes('psicologi') ||
+                c.includes('cfd') ||
+                c.includes('cultura fisica') ||
+                c.includes('deporte') ||
+                (c.includes('quimic') && !c.includes('ingenier')) ||
                 c.includes('odontologi') ||
                 c.includes('dentista') ||
                 c.includes('farmaceutic') ||
@@ -2579,9 +2622,19 @@
             return path.includes('/admin') || acceso === 'admin';
         }
 
-        function obtenerUrlExclusivaJueces(matricula = '') {
+        function obtenerUrlExclusivaJueces(matricula = '', password = '') {
             const base = `${window.location.origin}/jueces`;
-            return matricula ? `${base}?usuario=${encodeURIComponent(matricula)}` : base;
+            if (!matricula) return base;
+            return password
+                ? `${base}?usuario=${encodeURIComponent(matricula)}&pass=${encodeURIComponent(password)}`
+                : `${base}?usuario=${encodeURIComponent(matricula)}`;
+        }
+
+        function buscarPasswordProfesorEnCache(matricula = '') {
+            const mat = String(matricula || '').trim();
+            if (!mat || !Array.isArray(usuariosAdminCache)) return '';
+            const encontrado = usuariosAdminCache.find(u => String(u.matricula || '').trim() === mat);
+            return encontrado && encontrado.password ? String(encontrado.password) : '';
         }
 
         function copiarEnlaceJuezGeneral() {
@@ -2593,10 +2646,11 @@
             });
         }
 
-        function copiarEnlaceJuez(matricula) {
-            const url = obtenerUrlExclusivaJueces(matricula);
+        function copiarEnlaceJuez(matricula, password = '') {
+            const passFinal = password || buscarPasswordProfesorEnCache(matricula);
+            const url = obtenerUrlExclusivaJueces(matricula, passFinal);
             navigator.clipboard.writeText(url).then(() => {
-                alert(`Enlace directo de acceso para este profesor copiado:\n${url}`);
+                alert(`Enlace directo de acceso (con usuario y contraseña pre-llenados) copiado:\n${url}`);
             }).catch(() => {
                 prompt("Copia el enlace directo para este profesor:", url);
             });
@@ -2623,7 +2677,7 @@
             cont.innerHTML = generarHtmlQrElemento(obtenerUrlExclusivaJueces(), 60);
         }
 
-        function abrirModalQrJueces(matricula = '', nombreProfe = '') {
+        function abrirModalQrJueces(matricula = '', nombreProfe = '', password = '') {
             const modal = document.getElementById('modal-qr-jueces');
             if (!modal) return;
 
@@ -2640,7 +2694,7 @@
                 sel.value = matricula || '';
             }
 
-            actualizarContenidoModalQrJueces(matricula, nombreProfe);
+            actualizarContenidoModalQrJueces(matricula, nombreProfe, password);
             modal.classList.remove('hidden');
         }
 
@@ -2653,15 +2707,19 @@
             actualizarContenidoModalQrJueces(matricula, nombre);
         }
 
-        function actualizarContenidoModalQrJueces(matricula = '', nombreProfe = '') {
+        function actualizarContenidoModalQrJueces(matricula = '', nombreProfe = '', password = '') {
             const mat = String(matricula || '').trim();
             let nom = String(nombreProfe || '').trim();
-            if (mat && !nom && Array.isArray(usuariosAdminCache)) {
+            let pass = String(password || '').trim();
+            if (mat && Array.isArray(usuariosAdminCache)) {
                 const encontrado = usuariosAdminCache.find(u => String(u.matricula || '').trim() === mat);
-                if (encontrado) nom = encontrado.nombre || '';
+                if (encontrado) {
+                    if (!nom) nom = encontrado.nombre || '';
+                    if (!pass && encontrado.password) pass = String(encontrado.password);
+                }
             }
 
-            const url = obtenerUrlExclusivaJueces(mat);
+            const url = obtenerUrlExclusivaJueces(mat, pass);
             const contQr = document.getElementById('modal-qr-jueces-contenedor');
             if (contQr) {
                 contQr.innerHTML = generarHtmlQrElemento(url, 228);
@@ -2674,11 +2732,21 @@
             const boxProfe = document.getElementById('modal-qr-info-profesor');
             const lblNom = document.getElementById('modal-qr-profe-nombre');
             const lblUsr = document.getElementById('modal-qr-profe-usuario');
+            const rowPass = document.getElementById('modal-qr-profe-pass-row');
+            const lblPass = document.getElementById('modal-qr-profe-pass');
             if (boxProfe) {
                 if (mat) {
                     boxProfe.classList.remove('hidden');
                     if (lblNom) lblNom.innerText = nom || 'Profesor Evaluador';
                     if (lblUsr) lblUsr.innerText = mat;
+                    if (rowPass && lblPass) {
+                        if (pass) {
+                            lblPass.innerText = pass;
+                            rowPass.classList.remove('hidden');
+                        } else {
+                            rowPass.classList.add('hidden');
+                        }
+                    }
                 } else {
                     boxProfe.classList.add('hidden');
                 }
@@ -2702,8 +2770,9 @@
         function abrirModalQrDesdeEnvioRapido() {
             const mat = document.getElementById('envio-rapido-usuario')?.innerText.trim() || '';
             const nom = document.getElementById('envio-rapido-nombre')?.innerText.trim() || '';
+            const pass = document.getElementById('envio-rapido-pass')?.innerText.trim() || '';
             cerrarModalEnvioRapidoCorreo();
-            abrirModalQrJueces(mat, nom);
+            abrirModalQrJueces(mat, nom, pass);
         }
 
         function imprimirQrJuecesActual() {
@@ -2834,12 +2903,22 @@
             }
             renderizarQrBannerAdmin();
 
-            // Pre-llenar usuario de juez si viene en el link del correo (?usuario=...)
+            // Pre-llenar usuario y contraseña de juez si vienen en el link (?usuario=...&pass=...)
             const params = new URLSearchParams(window.location.search);
             const usrParam = params.get('usuario');
+            const passParam = params.get('pass') || params.get('password') || params.get('clave');
             if (usrParam) {
                 const inputJuez = document.getElementById('login_juez_usuario');
                 if (inputJuez) inputJuez.value = usrParam;
+            }
+            if (passParam) {
+                const inputJuezPass = document.getElementById('login_juez_pass');
+                if (inputJuezPass) inputJuezPass.value = passParam;
+            }
+            const avisoAutollenado = document.getElementById('juez-aviso-autollenado');
+            if (avisoAutollenado) {
+                if (usrParam && passParam) avisoAutollenado.classList.remove('hidden');
+                else avisoAutollenado.classList.add('hidden');
             }
 
             // Cargar asesores
@@ -3104,6 +3183,8 @@
                         };
                         limpiarAlmacenamientoSesion();
                         document.getElementById('form-login-jueces').reset();
+                        const avisoAutollenado = document.getElementById('juez-aviso-autollenado');
+                        if (avisoAutollenado) avisoAutollenado.classList.add('hidden');
                         cargarDashboardProfesor();
                         verVista('dashboard-profesor');
                     } else {
@@ -4197,6 +4278,26 @@
             }
         }
 
+        async function eliminarTodosProfesores() {
+            if (!confirm("ADVERTENCIA: ¿Estás seguro de eliminar a TODOS los profesores jueces registrados?\n\nEsto borrará sus cuentas de profesor, sus asignaciones y sus evaluaciones (los alumnos, administradores y carteles se conservarán).")) return;
+            if (!confirm("Confirmación definitiva: ¿Eliminar a TODOS los profesores del sistema?")) return;
+            try {
+                const res = await fetch('/api/admin/profesores/todos', { method: 'DELETE' });
+                const data = await res.json();
+                if (res.ok) {
+                    alert(data.mensaje);
+                    await cargarAdminUsuarios();
+                    await cargarAdminDashboard();
+                    await cargarDatosAsignacionManual();
+                    cargarProfesoresSelects();
+                } else {
+                    alert(data.error || "No se pudieron eliminar los profesores.");
+                }
+            } catch (err) {
+                alert("Error al eliminar los profesores: " + err.message);
+            }
+        }
+
         async function leerRespuestaJsonSegura(res) {
             const texto = await res.text();
             try {
@@ -4235,7 +4336,7 @@
         function abrirModalSmsDirecto(datos, avisoTexto = '') {
             const telRaw = String(datos.telefono || datos.email || '').trim();
             const soloDigitos = telRaw.replace(/\D/g, '');
-            const enlace = datos.enlace_acceso || obtenerUrlExclusivaJueces(datos.matricula);
+            const enlace = datos.enlace_acceso || obtenerUrlExclusivaJueces(datos.matricula, datos.password);
 
             const textoSms = datos.mensaje_sms || `UVM Carteles — Estimado(a) ${datos.nombre}, le compartimos sus credenciales de acceso como Juez Evaluador:\n\nUsuario: ${datos.matricula}\nContraseña: ${datos.password}\nEnlace de acceso: ${enlace}\n\nNota importante: Le informamos que las evaluaciones darán inicio a las 11:00 a. m. Agradecemos de antemano su valiosa participación.`;
 
@@ -4310,7 +4411,7 @@
                         telefono,
                         carrera: u.carrera,
                         nivel_asignado: u.nivel_asignado,
-                        enlace_acceso: obtenerUrlExclusivaJueces(u.matricula)
+                        enlace_acceso: obtenerUrlExclusivaJueces(u.matricula, u.password)
                     });
                 } else {
                     alert("Error al preparar SMS: " + err.message);

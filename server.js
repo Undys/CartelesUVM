@@ -216,7 +216,7 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         return 'Arte, Diseño y Arquitectura';
     }
 
-    // 3. Ciencias de la Salud (antes que Ingeniería por "QFBT / Químico Farmacéutico Biotecnólogo")
+    // 3. Ciencias de la Salud (antes que Ingeniería por "Química / QFBT / Químico Farmacéutico Biotecnólogo")
     if (
         c.includes('salud') ||
         c.includes('medicin') ||
@@ -224,6 +224,10 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         c.includes('nutricion') ||
         c.includes('enfermeri') ||
         c.includes('psicologi') ||
+        c.includes('cfd') ||
+        c.includes('cultura fisica') ||
+        c.includes('deporte') ||
+        (c.includes('quimic') && !c.includes('ingenier')) ||
         c.includes('odontologi') ||
         c.includes('dentista') ||
         c.includes('farmaceutic') ||
@@ -589,7 +593,7 @@ function obtenerTelefonoParaWhatsApp(telefonoLimpio) {
 function generarDatosSmsCuenta({ telefono, email, nombre, matricula, password, rol, carrera, nivel_asignado, baseUrl }) {
     const urlServidor = (baseUrl || process.env.PUBLIC_URL || `http://localhost:${process.env.PORT || 3000}`).replace(/\/+$/, '');
     const enlaceAcceso = rol === 'profesor'
-        ? `${urlServidor}/jueces?usuario=${encodeURIComponent(matricula)}`
+        ? `${urlServidor}/jueces?usuario=${encodeURIComponent(matricula)}${password ? `&pass=${encodeURIComponent(password)}` : ''}`
         : (rol === 'admin' ? `${urlServidor}/admin` : `${urlServidor}/`);
 
     const telLimpio = normalizarTelefono(telefono || email || '');
@@ -1276,7 +1280,7 @@ app.get('/api/admin/usuarios', async (req, res) => {
         await limpiarAsignacionesDeAreasIncompatibles();
 
         const [rows] = await pool.query(`
-            SELECT id, nombre, matricula, COALESCE(NULLIF(telefono, ''), email) as telefono, email, rol, carrera, semestre, nivel_asignado, profesor_id, created_at
+            SELECT id, nombre, matricula, COALESCE(NULLIF(telefono, ''), email) as telefono, email, CASE WHEN rol = 'profesor' THEN password ELSE NULL END as password, rol, carrera, semestre, nivel_asignado, profesor_id, created_at
             FROM usuarios
             ORDER BY 
                 CASE rol WHEN 'admin' THEN 1 WHEN 'profesor' THEN 2 ELSE 3 END,
@@ -1805,6 +1809,41 @@ app.put('/api/profesores/:id/carrera', async (req, res) => {
         });
     } catch (err) {
         res.status(400).json({ error: err.message });
+    }
+});
+
+// Eliminar a todos los profesores y limpiar sus relaciones (para preparar una nueva carga de jueces)
+app.delete('/api/admin/profesores/todos', async (req, res) => {
+    let connection;
+    try {
+        connection = await pool.getConnection();
+        await connection.beginTransaction();
+
+        const [profes] = await connection.execute('SELECT id FROM profesores');
+        const [usuariosProfe] = await connection.execute("SELECT id FROM usuarios WHERE rol = 'profesor'");
+        const totalEliminados = Math.max(profes.length, usuariosProfe.length);
+
+        await connection.execute('DELETE FROM asignaciones');
+        await connection.execute('DELETE FROM evaluaciones');
+        await connection.execute('UPDATE carteles SET profesor_asesor_id = NULL, profesores_asesores_ids = NULL');
+        await connection.execute("DELETE FROM usuarios WHERE rol = 'profesor'");
+        await connection.execute('UPDATE usuarios SET profesor_id = NULL WHERE profesor_id IS NOT NULL');
+        await connection.execute('DELETE FROM profesores');
+
+        await connection.commit();
+        res.json({
+            mensaje: totalEliminados > 0
+                ? `Se eliminaron ${totalEliminados} profesor(es) y se limpiaron sus asignaciones y evaluaciones.`
+                : 'No había profesores registrados para eliminar.',
+            eliminados: totalEliminados
+        });
+    } catch (err) {
+        if (connection) {
+            try { await connection.rollback(); } catch (e) {}
+        }
+        res.status(400).json({ error: err.message });
+    } finally {
+        if (connection) connection.release();
     }
 });
 
