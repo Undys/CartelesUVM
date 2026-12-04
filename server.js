@@ -600,7 +600,7 @@ function generarDatosSmsCuenta({ telefono, email, nombre, matricula, password, r
     const telWa = obtenerTelefonoParaWhatsApp(telLimpio);
 
     const textoSms = rol === 'profesor'
-        ? `UVM Carteles — Estimado(a) ${nombre}, le compartimos sus credenciales de acceso como Juez Evaluador (${carrera || 'General'}):\n\nUsuario: ${matricula}\nContraseña: ${password}\nEnlace de acceso: ${enlaceAcceso}\n\nNota importante: Le informamos que las evaluaciones darán inicio a las 11:00 a. m. Agradecemos de antemano su valiosa participación.`
+        ? `UVM Carteles — Estimado(a) ${nombre}, le compartimos sus credenciales de acceso como Juez Evaluador (${carrera || 'General'}):\n\nUsuario: ${matricula}\nContraseña: ${password}\nEnlace de acceso personalizado: ${enlaceAcceso}\n\nAviso: Este enlace es personal e intransferible, ya que incluye su usuario y contraseña precargados; por favor no lo comparta con otros profesores.\n\nNota importante: Le informamos que las evaluaciones darán inicio a las 11:00 a. m. Agradecemos de antemano su valiosa participación.`
         : `UVM Carteles — Estimado(a) ${nombre}, le compartimos sus credenciales de acceso al sistema:\n\nUsuario: ${matricula}\nContraseña: ${password}\nEnlace de acceso: ${enlaceAcceso}\n\nNota importante: Le informamos que las evaluaciones darán inicio a las 11:00 a. m.`;
 
     const bodyEncoded = encodeURIComponent(textoSms);
