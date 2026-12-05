@@ -111,10 +111,95 @@ const upload = multer({
     }
 });
 
+// Estado global de calificaciones del evento (sincronizado con la tabla configuracion_evento en BD)
+let estadoCalificacionesCache = {
+    abiertas: true,
+    cerrado_en: null,
+    updated_at: null
+};
+let estadoCalificacionesCacheTime = 0;
+
+async function obtenerEstadoCalificaciones(forzarRecarga = false) {
+    const ahora = Date.now();
+    if (!forzarRecarga && estadoCalificacionesCacheTime > 0 && (ahora - estadoCalificacionesCacheTime < 3000)) {
+        return estadoCalificacionesCache;
+    }
+    if (pool) {
+        try {
+            const [rows] = await pool.query(
+                'SELECT calificaciones_abiertas, cerrado_en, updated_at FROM configuracion_evento WHERE id = 1 LIMIT 1'
+            );
+            if (rows.length > 0) {
+                estadoCalificacionesCache = {
+                    abiertas: Number(rows[0].calificaciones_abiertas) !== 0,
+                    cerrado_en: rows[0].cerrado_en || null,
+                    updated_at: rows[0].updated_at || null
+                };
+                estadoCalificacionesCacheTime = ahora;
+                return estadoCalificacionesCache;
+            }
+        } catch (e) {}
+    }
+    return estadoCalificacionesCache;
+}
+
+async function actualizarEstadoCalificaciones(abiertas) {
+    const estaAbierta = Boolean(abiertas);
+    const ahoraFecha = estaAbierta ? null : new Date();
+
+    if (pool) {
+        try {
+            await pool.query(
+                `INSERT INTO configuracion_evento (id, calificaciones_abiertas, cerrado_en)
+                 VALUES (1, ?, ?)
+                 ON DUPLICATE KEY UPDATE
+                    calificaciones_abiertas = VALUES(calificaciones_abiertas),
+                    cerrado_en = VALUES(cerrado_en)`,
+                [estaAbierta ? 1 : 0, ahoraFecha]
+            );
+        } catch (dbErr) {
+            if (dbErr && dbErr.code === 'ER_NO_SUCH_TABLE') {
+                await pool.query(`
+                    CREATE TABLE IF NOT EXISTS configuracion_evento (
+                        id INT PRIMARY KEY DEFAULT 1,
+                        calificaciones_abiertas TINYINT(1) NOT NULL DEFAULT 1,
+                        cerrado_en DATETIME NULL,
+                        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                `);
+                await pool.query(
+                    `INSERT INTO configuracion_evento (id, calificaciones_abiertas, cerrado_en)
+                     VALUES (1, ?, ?)
+                     ON DUPLICATE KEY UPDATE
+                        calificaciones_abiertas = VALUES(calificaciones_abiertas),
+                        cerrado_en = VALUES(cerrado_en)`,
+                    [estaAbierta ? 1 : 0, ahoraFecha]
+                );
+            } else {
+                throw dbErr;
+            }
+        }
+    }
+
+    estadoCalificacionesCache = {
+        abiertas: estaAbierta,
+        cerrado_en: ahoraFecha ? ahoraFecha.toISOString() : null,
+        updated_at: new Date().toISOString()
+    };
+    estadoCalificacionesCacheTime = Date.now();
+    return estadoCalificacionesCache;
+}
+
 // Endpoint ligero para verificar si el servidor sigue activo o fue reiniciado
-app.get('/api/estado-servidor', (req, res) => {
+app.get('/api/estado-servidor', async (req, res) => {
     res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
-    res.json({ activo: true, boot_id: SERVER_BOOT_ID });
+    const estadoCalif = await obtenerEstadoCalificaciones(false);
+    res.json({
+        activo: true,
+        boot_id: SERVER_BOOT_ID,
+        calificaciones_abiertas: estadoCalif.abiertas,
+        cerrado_en: estadoCalif.cerrado_en
+    });
 });
 
 // Helper para obtener la URL base del servidor (para incluir enlaces en los correos)
@@ -860,6 +945,30 @@ async function asegurarEsquemaYColumnas() {
                 );
             }
         }
+    } catch (e) {}
+
+    // Tabla de configuración general del evento (cierre / apertura de calificaciones)
+    try {
+        await pool.query(`
+            CREATE TABLE IF NOT EXISTS configuracion_evento (
+                id INT PRIMARY KEY DEFAULT 1,
+                calificaciones_abiertas TINYINT(1) NOT NULL DEFAULT 1,
+                cerrado_en DATETIME NULL,
+                updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+            ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+        `);
+        const [evRows] = await pool.query('SELECT calificaciones_abiertas, cerrado_en, updated_at FROM configuracion_evento WHERE id = 1 LIMIT 1');
+        if (evRows.length === 0) {
+            await pool.query('INSERT INTO configuracion_evento (id, calificaciones_abiertas, cerrado_en) VALUES (1, 1, NULL)');
+            estadoCalificacionesCache = { abiertas: true, cerrado_en: null, updated_at: new Date().toISOString() };
+        } else {
+            estadoCalificacionesCache = {
+                abiertas: Number(evRows[0].calificaciones_abiertas) !== 0,
+                cerrado_en: evRows[0].cerrado_en || null,
+                updated_at: evRows[0].updated_at || null
+            };
+        }
+        estadoCalificacionesCacheTime = Date.now();
     } catch (e) {}
 
     // 1. Asegurar columnas email y telefono en usuarios
@@ -2013,15 +2122,54 @@ app.get('/api/admin/metricas', async (req, res) => {
         const [[evaluaciones]] = await pool.query('SELECT COUNT(*) as total FROM evaluaciones');
         const [[estudiantes]] = await pool.query("SELECT COUNT(*) as total FROM usuarios WHERE rol = 'estudiante'");
         const [[administradores]] = await pool.query("SELECT COUNT(*) as total FROM usuarios WHERE rol = 'admin'");
+        const estadoCalif = await obtenerEstadoCalificaciones(true);
         res.json({
             carteles: carteles.total,
             profesores: profesores.total,
             estudiantes: estudiantes.total,
             administradores: administradores.total,
-            evaluaciones: evaluaciones.total
+            evaluaciones: evaluaciones.total,
+            calificaciones_abiertas: estadoCalif.abiertas,
+            cerrado_en: estadoCalif.cerrado_en
         });
     } catch (err) {
         res.status(400).json({ error: err.message });
+    }
+});
+
+// Estado de calificaciones del evento (abiertas o cerradas)
+app.get('/api/estado-calificaciones', async (req, res) => {
+    try {
+        const estado = await obtenerEstadoCalificaciones(true);
+        res.json({
+            calificaciones_abiertas: estado.abiertas,
+            cerrado_en: estado.cerrado_en,
+            updated_at: estado.updated_at
+        });
+    } catch (err) {
+        res.status(400).json({ error: (err && (err.message || err.code)) || 'Error al consultar el estado de calificaciones.' });
+    }
+});
+
+// Cerrar o abrir calificaciones desde el Panel de Administración
+app.post('/api/admin/estado-calificaciones', async (req, res) => {
+    try {
+        const body = req.body || {};
+        const rawValor = body.abiertas !== undefined ? body.abiertas : body.calificaciones_abiertas;
+        if (typeof rawValor !== 'boolean') {
+            return res.status(400).json({ error: 'Debes indicar si las calificaciones estarán abiertas (true) o cerradas (false).' });
+        }
+
+        const estado = await actualizarEstadoCalificaciones(rawValor);
+        res.json({
+            mensaje: estado.abiertas
+                ? 'Las calificaciones han sido ABIERTAS. Los jueces ya pueden registrar evaluaciones.'
+                : 'Las calificaciones han sido CERRADAS. El sistema ya no recibirá más evaluaciones.',
+            calificaciones_abiertas: estado.abiertas,
+            cerrado_en: estado.cerrado_en
+        });
+    } catch (err) {
+        res.status(400).json({ error: (err && (err.message || err.code)) || 'Error al actualizar el estado de calificaciones.' });
     }
 });
 
@@ -2539,10 +2687,14 @@ app.get('/api/carteles/clave/:clave', async (req, res) => {
             [cartel.id]
         );
 
+        const estadoCalif = await obtenerEstadoCalificaciones(true);
+
         res.json({
             cartel,
             asignados,
-            puede_evaluar: cartel.total_evaluaciones < 3
+            calificaciones_abiertas: estadoCalif.abiertas,
+            ya_completo_3: cartel.total_evaluaciones >= 3,
+            puede_evaluar: estadoCalif.abiertas && cartel.total_evaluaciones < 3
         });
     } catch (err) {
         res.status(400).json({ error: err.message });
@@ -3070,6 +3222,14 @@ app.post('/api/evaluar', async (req, res) => {
     enviosEvaluacionesEnCurso.add(llaveEval);
 
     try {
+        const estadoCalif = await obtenerEstadoCalificaciones(true);
+        if (!estadoCalif.abiertas) {
+            return res.status(403).json({
+                error: "Las calificaciones están cerradas porque el evento ha finalizado. Ya no se reciben más evaluaciones.",
+                calificaciones_cerradas: true
+            });
+        }
+
         const resultadoRubrica = calcularPuntajeRubrica(req.body);
 
         if (!resultadoRubrica.valido) {
@@ -3142,6 +3302,14 @@ app.post('/api/evaluar', async (req, res) => {
 app.post('/api/evaluar-invitado', async (req, res) => {
     let connection;
     try {
+        const estadoCalif = await obtenerEstadoCalificaciones(true);
+        if (!estadoCalif.abiertas) {
+            return res.status(403).json({
+                error: "Las calificaciones están cerradas porque el evento ha finalizado. Ya no se reciben más evaluaciones.",
+                calificaciones_cerradas: true
+            });
+        }
+
         connection = await pool.getConnection();
         await connection.beginTransaction();
         const { clave, nombre_maestro, suplir_profesor_id, usuario_id, profesor_id } = req.body;

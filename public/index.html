@@ -244,6 +244,13 @@
                     Tu usuario y contraseña ya se llenaron automáticamente desde tu enlace personal. Solo presiona <strong>"Ingresar a Mi Dashboard de Evaluador"</strong>.
                 </div>
 
+                <div id="aviso-calificaciones-cerradas-login-juez" class="hidden bg-red-50 border-2 border-red-300 rounded-xl p-3.5 text-xs text-red-900 leading-relaxed">
+                    <p class="font-black uppercase tracking-wide text-red-800">Calificaciones Cerradas</p>
+                    <p class="mt-0.5 text-red-800">
+                        El periodo de evaluación del evento ha finalizado. Puedes consultar tu panel, pero el sistema ya no recibe nuevas calificaciones.
+                    </p>
+                </div>
+
                 <form id="form-login-jueces" class="space-y-4">
                     <div>
                         <label class="block font-bold text-xs uppercase tracking-wider text-slate-700 mb-1">Usuario / ID o Número de Celular:</label>
@@ -563,10 +570,28 @@
                     </p>
                 </div>
                 <div class="flex flex-wrap items-center gap-2">
-                    <button onclick="abrirModalInvitado()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
+                    <button id="btn-abrir-modal-invitado" onclick="abrirModalInvitado()" class="bg-amber-500 hover:bg-amber-600 text-slate-900 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5">
                         <span>Evaluador Invitado / Evaluar con Clave (Suplencia)</span>
                     </button>
                 </div>
+            </div>
+
+            <!-- Banner de aviso cuando las calificaciones están cerradas -->
+            <div id="aviso-calificaciones-cerradas-profesor" class="hidden bg-red-50 border-2 border-red-300 text-red-950 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <p class="font-black text-sm sm:text-base text-red-900">Calificaciones Cerradas — El evento ha finalizado</p>
+                        <p class="text-xs text-red-800 mt-0.5 leading-relaxed">
+                            La administración cerró el periodo de evaluación. Ya no es posible registrar ni enviar nuevas calificaciones. ¡Muchas gracias por tu participación como juez evaluador!
+                        </p>
+                    </div>
+                </div>
+                <span class="bg-red-600 text-white text-[11px] font-black uppercase px-3 py-1 rounded-full tracking-wider shrink-0">Recepción Cerrada</span>
             </div>
 
             <!-- Lista de Carteles Asignados -->
@@ -660,7 +685,7 @@
                         <textarea id="eval-comentarios" rows="3" maxlength="2000" placeholder="Escribe fortalezas, observaciones o sugerencias de mejora para el equipo. Si escribes un comentario, los estudiantes podrán leerlo de forma anónima en su panel." class="w-full border border-slate-300 p-2.5 rounded-lg text-xs text-slate-800 bg-white focus:ring-2 focus:ring-red-500 focus:outline-none resize-y"></textarea>
                     </div>
 
-                    <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-xl font-extrabold text-sm shadow transition">
+                    <button id="btn-guardar-eval-profesor" type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white py-3.5 rounded-xl font-extrabold text-sm shadow transition">
                         Guardar Calificación del Cartel (12 Criterios)
                     </button>
                 </form>
@@ -731,6 +756,42 @@
                     </button>
                     <button onclick="cerrarSesion()" class="text-xs bg-red-600 hover:bg-red-700 text-white px-3.5 py-2 rounded-xl font-bold transition shadow">
                         Salir Admin
+                    </button>
+                </div>
+            </div>
+
+            <!-- Control Global de Apertura y Cierre de Calificaciones del Evento -->
+            <div id="panel-control-calificaciones-admin" class="bg-emerald-50 border-2 border-emerald-300 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between md:items-center gap-4 transition-colors">
+                <div class="flex items-start gap-3">
+                    <div id="icono-estado-calificaciones-admin" class="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+                        </svg>
+                    </div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 class="text-sm sm:text-base font-black text-slate-900">Control de Calificaciones del Evento</h3>
+                            <span id="badge-estado-calificaciones-admin" class="inline-flex items-center gap-1.5 bg-emerald-600 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full tracking-wider">
+                                ● Calificaciones Abiertas
+                            </span>
+                        </div>
+                        <p id="texto-estado-calificaciones-admin" class="text-xs text-emerald-900 mt-1 leading-relaxed">
+                            El sistema está recibiendo evaluaciones normalmente. Cuando finalice el evento, presiona <strong>"Cerrar Calificaciones"</strong> para detener el envío de nuevas notas.
+                        </p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" id="btn-cerrar-calificaciones" onclick="cambiarEstadoCalificaciones(false, this)" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+                        </svg>
+                        <span>Cerrar Calificaciones</span>
+                    </button>
+                    <button type="button" id="btn-abrir-calificaciones" onclick="cambiarEstadoCalificaciones(true, this)" class="bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-black shadow-sm transition flex items-center gap-1.5">
+                        <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/>
+                        </svg>
+                        <span>Abrir Calificaciones</span>
                     </button>
                 </div>
             </div>
@@ -1809,6 +1870,10 @@
                     Este cartel ya cuenta con sus 3 evaluaciones completadas.
                 </div>
 
+                <div id="invitado-alerta-cerrado" class="hidden bg-red-50 border border-red-300 text-red-900 p-3 rounded-xl text-xs font-bold">
+                    Las calificaciones están cerradas porque el evento ha finalizado. Ya no se reciben más evaluaciones.
+                </div>
+
                 <form id="form-evaluar-invitado" class="space-y-4">
                     <div>
                         <label class="block font-bold text-xs text-slate-700 mb-1">¿A qué profesor estás supliendo? (Opcional):</label>
@@ -1936,6 +2001,165 @@
         let datosRanking = [];
         let nivelFiltroActual = 'todos';
         let escalaRankingActual = 10; // Por defecto sobre 10 (10 o 100), configurable por el Admin en el menú del Ranking
+        let calificacionesAbiertas = true;
+        let calificacionesCerradoEn = null;
+        let cartelesProfesorCache = [];
+
+        function formatearFechaHoraEstado(valor) {
+            if (!valor) return '';
+            try {
+                const d = new Date(valor);
+                if (isNaN(d.getTime())) return '';
+                return d.toLocaleString('es-MX', {
+                    day: '2-digit',
+                    month: '2-digit',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            } catch (e) {
+                return '';
+            }
+        }
+
+        function aplicarEstadoCalificacionesUI() {
+            const abiertas = Boolean(calificacionesAbiertas);
+
+            // 1. Panel de control en Dashboard Admin
+            const panelAdmin = document.getElementById('panel-control-calificaciones-admin');
+            const iconoAdmin = document.getElementById('icono-estado-calificaciones-admin');
+            const badgeAdmin = document.getElementById('badge-estado-calificaciones-admin');
+            const textoAdmin = document.getElementById('texto-estado-calificaciones-admin');
+            const btnCerrar = document.getElementById('btn-cerrar-calificaciones');
+            const btnAbrir = document.getElementById('btn-abrir-calificaciones');
+
+            if (panelAdmin && badgeAdmin && textoAdmin) {
+                if (abiertas) {
+                    panelAdmin.className = 'bg-emerald-50 border-2 border-emerald-300 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between md:items-center gap-4 transition-colors';
+                    if (iconoAdmin) {
+                        iconoAdmin.className = 'w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm';
+                        iconoAdmin.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M13.5 10.5V6.75a4.5 4.5 0 119 0v3.75M3.75 21.75h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H3.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>`;
+                    }
+                    badgeAdmin.className = 'inline-flex items-center gap-1.5 bg-emerald-600 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full tracking-wider';
+                    badgeAdmin.innerText = '● Calificaciones Abiertas';
+                    textoAdmin.className = 'text-xs text-emerald-900 mt-1 leading-relaxed';
+                    textoAdmin.innerHTML = 'El sistema está recibiendo evaluaciones normalmente. Cuando finalice el evento, presiona <strong>"Cerrar Calificaciones"</strong> para detener el envío de nuevas notas.';
+                } else {
+                    const fechaStr = formatearFechaHoraEstado(calificacionesCerradoEn);
+                    panelAdmin.className = 'bg-red-50 border-2 border-red-300 p-4 sm:p-5 rounded-2xl shadow-sm flex flex-col md:flex-row justify-between md:items-center gap-4 transition-colors';
+                    if (iconoAdmin) {
+                        iconoAdmin.className = 'w-10 h-10 rounded-xl bg-red-600 text-white flex items-center justify-center shrink-0 shadow-sm';
+                        iconoAdmin.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z"/></svg>`;
+                    }
+                    badgeAdmin.className = 'inline-flex items-center gap-1.5 bg-red-600 text-white text-[10px] font-black uppercase px-2.5 py-0.5 rounded-full tracking-wider';
+                    badgeAdmin.innerText = '● Calificaciones Cerradas';
+                    textoAdmin.className = 'text-xs text-red-900 mt-1 leading-relaxed';
+                    textoAdmin.innerHTML = `El evento fue marcado como finalizado${fechaStr ? ` (cerrado el <strong>${fechaStr}</strong>)` : ''}. Ya <strong>no se reciben nuevas calificaciones</strong>. Si necesitas reactivarlas, presiona <strong>"Abrir Calificaciones"</strong>.`;
+                }
+            }
+
+            if (btnCerrar) {
+                btnCerrar.disabled = !abiertas;
+                btnCerrar.className = abiertas
+                    ? 'bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-xs font-black shadow-sm transition flex items-center gap-1.5 cursor-pointer'
+                    : 'bg-slate-200 text-slate-400 px-4 py-2.5 rounded-xl text-xs font-black border border-slate-300 flex items-center gap-1.5 cursor-not-allowed';
+            }
+            if (btnAbrir) {
+                btnAbrir.disabled = abiertas;
+                btnAbrir.className = !abiertas
+                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl text-xs font-black shadow-sm transition flex items-center gap-1.5 cursor-pointer'
+                    : 'bg-slate-200 text-slate-400 px-4 py-2.5 rounded-xl text-xs font-black border border-slate-300 flex items-center gap-1.5 cursor-not-allowed';
+            }
+
+            // 2. Aviso en Login de Jueces y Dashboard de Profesor
+            const avisoLoginJuez = document.getElementById('aviso-calificaciones-cerradas-login-juez');
+            if (avisoLoginJuez) {
+                avisoLoginJuez.classList.toggle('hidden', abiertas);
+            }
+
+            const avisoProfe = document.getElementById('aviso-calificaciones-cerradas-profesor');
+            if (avisoProfe) {
+                avisoProfe.classList.toggle('hidden', abiertas);
+            }
+
+            const btnInvitado = document.getElementById('btn-abrir-modal-invitado');
+            if (btnInvitado) {
+                if (abiertas) {
+                    btnInvitado.className = 'bg-amber-500 hover:bg-amber-600 text-slate-900 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-md transition flex items-center gap-1.5';
+                    btnInvitado.title = '';
+                } else {
+                    btnInvitado.className = 'bg-slate-600/70 text-slate-200 px-4 py-2.5 rounded-xl font-extrabold text-xs sm:text-sm shadow-sm transition flex items-center gap-1.5 opacity-80 cursor-not-allowed';
+                    btnInvitado.title = 'Las calificaciones están cerradas porque el evento ha finalizado.';
+                }
+            }
+
+            // Si se cerraron mientras el juez tenía el formulario abierto, ocultarlo y cerrar modal invitado
+            if (!abiertas) {
+                const areaEval = document.getElementById('area-evaluacion-profesor');
+                if (areaEval) areaEval.classList.add('hidden');
+                const modalInv = document.getElementById('modal-evaluar-invitado');
+                if (modalInv && !modalInv.classList.contains('hidden')) {
+                    modalInv.classList.add('hidden');
+                }
+            }
+
+            // Si el profesor está viendo su lista de carteles, re-renderizar los botones
+            if (usuarioActual && usuarioActual.rol === 'profesor' && Array.isArray(cartelesProfesorCache) && cartelesProfesorCache.length > 0) {
+                renderizarListaCartelesProfesor(cartelesProfesorCache);
+            }
+        }
+
+        async function sincronizarEstadoCalificaciones() {
+            try {
+                const res = await fetch('/api/estado-calificaciones', { cache: 'no-store' });
+                if (!res.ok) return;
+                const data = await res.json();
+                if (typeof data.calificaciones_abiertas === 'boolean') {
+                    calificacionesAbiertas = data.calificaciones_abiertas;
+                    calificacionesCerradoEn = data.cerrado_en || null;
+                    aplicarEstadoCalificacionesUI();
+                }
+            } catch (e) {}
+        }
+
+        async function cambiarEstadoCalificaciones(abrir, btn = null) {
+            const quiereAbrir = Boolean(abrir);
+            if (quiereAbrir === Boolean(calificacionesAbiertas)) return;
+
+            const msgConfirm = quiereAbrir
+                ? '¿Seguro que deseas ABRIR nuevamente las calificaciones?\n\nLos profesores/jueces volverán a poder calificar carteles asignados y por clave.'
+                : '¿Seguro que deseas CERRAR las calificaciones?\n\nAl cerrarlas, el sistema dejará de recibir nuevas evaluaciones de todos los jueces (ni carteles asignados ni por clave) hasta que vuelvas a abrirlas.';
+
+            if (!confirm(msgConfirm)) return;
+
+            const accion = async () => {
+                try {
+                    const res = await fetch('/api/admin/estado-calificaciones', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({ abiertas: quiereAbrir })
+                    });
+                    const data = await res.json();
+                    if (res.ok) {
+                        calificacionesAbiertas = Boolean(data.calificaciones_abiertas);
+                        calificacionesCerradoEn = data.cerrado_en || null;
+                        aplicarEstadoCalificacionesUI();
+                        alert(data.mensaje);
+                    } else {
+                        alert(data.error || 'No se pudo actualizar el estado de las calificaciones.');
+                    }
+                } catch (err) {
+                    alert('Error de conexión: ' + err.message);
+                }
+            };
+
+            if (btn) {
+                await ejecutarConBotonBloqueado(btn, quiereAbrir ? 'Abriendo...' : 'Cerrando...', accion);
+                aplicarEstadoCalificacionesUI();
+            } else {
+                await accion();
+            }
+        }
 
         function formatearPuntajeSegunEscala(puntajeBase100) {
             const p = parseFloat(puntajeBase100) || 0;
@@ -2871,6 +3095,14 @@
                 } else if (data.boot_id && data.boot_id !== servidorBootIdActual) {
                     servidorBootIdActual = data.boot_id;
                 }
+                if (typeof data.calificaciones_abiertas === 'boolean') {
+                    const cambioEstado = (data.calificaciones_abiertas !== calificacionesAbiertas) || ((data.cerrado_en || null) !== (calificacionesCerradoEn || null));
+                    calificacionesAbiertas = data.calificaciones_abiertas;
+                    calificacionesCerradoEn = data.cerrado_en || null;
+                    if (cambioEstado) {
+                        aplicarEstadoCalificacionesUI();
+                    }
+                }
             } catch (e) {
                 // Ignorar microcortes de Wi-Fi/datos móviles para no sacar a los jueces mientras evalúan
             }
@@ -2949,6 +3181,7 @@
             cargarProfesoresSelects();
 
             // Siempre iniciar sin sesión previa abierta al abrir o recargar la página
+            aplicarEstadoCalificacionesUI();
             verificarSesion();
             iniciarMonitoreoServidor();
         };
@@ -3505,6 +3738,47 @@
         // ==============================================================
         // 4. DASHBOARD DE PROFESORES / JUECES
         // ==============================================================
+        function renderizarListaCartelesProfesor(carteles) {
+            const cont = document.getElementById('lista-carteles-profesor');
+            if (!cont) return;
+
+            if (!Array.isArray(carteles) || carteles.length === 0) {
+                cont.innerHTML = `
+                    <div class="text-center py-6 px-4 bg-gray-50 rounded-xl text-gray-500 text-xs">
+                        <p class="font-bold mt-1">No tienes carteles pendientes por evaluar</p>
+                        <p class="text-gray-400 mt-0.5">Ya calificaste todos tus carteles asignados o el administrador aún no ha ejecutado el reparto de asignaciones.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            cont.innerHTML = carteles.map(c => `
+                <div class="border p-4 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-3 hover:bg-gray-50 transition bg-white shadow-sm">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="font-mono text-xs font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-200">
+                                ${c.clave || 'Sin clave'}
+                            </span>
+                            <span class="text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded">
+                                ${c.carrera || 'General'} • ${obtenerEtiquetaCortaNivel(c.nivel)}
+                            </span>
+                        </div>
+                        <p class="font-bold text-slate-800 text-base leading-snug">${c.titulo_cartel}</p>
+                        <p class="text-xs text-gray-500 mt-0.5 font-medium">Equipo: ${c.nombre_equipo} | Asesor(es): ${c.asesor_nombre || 'Sin Asesor'}</p>
+                        <p class="text-xs text-red-950 mt-1"><strong>Alumnos:</strong> ${c.participantes || 'No registrados'}</p>
+                    </div>
+                    ${calificacionesAbiertas
+                        ? `<button onclick='prepararEvaluacionProfesor(${JSON.stringify(c)})' class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow transition self-end sm:self-auto whitespace-nowrap">
+                                Calificar Cartel
+                           </button>`
+                        : `<button type="button" disabled class="bg-slate-200 text-slate-500 border border-slate-300 px-4 py-2.5 rounded-xl text-xs font-bold self-end sm:self-auto whitespace-nowrap cursor-not-allowed">
+                                Calificaciones Cerradas
+                           </button>`
+                    }
+                </div>
+            `).join('');
+        }
+
         async function cargarDashboardProfesor() {
             if (!usuarioActual || usuarioActual.rol !== 'profesor') return;
 
@@ -3521,50 +3795,25 @@
             document.getElementById('area-evaluacion-profesor').classList.add('hidden');
             cont.innerHTML = '<p class="text-xs text-gray-500 italic py-4 text-center">Cargando carteles asignados...</p>';
 
+            await sincronizarEstadoCalificaciones();
+
             const profId = usuarioActual.profesor_id || usuarioActual.id;
 
             try {
                 const res = await fetch(`/api/profesores/${profId}/carteles-asignados`);
                 const carteles = await res.json();
-
-                if (!Array.isArray(carteles) || carteles.length === 0) {
-                    cont.innerHTML = `
-                        <div class="text-center py-6 px-4 bg-gray-50 rounded-xl text-gray-500 text-xs">
-                            
-                            <p class="font-bold mt-1">No tienes carteles pendientes por evaluar</p>
-                            <p class="text-gray-400 mt-0.5">Ya calificaste todos tus carteles asignados o el administrador aún no ha ejecutado el reparto de asignaciones.</p>
-                        </div>
-                    `;
-                    return;
-                }
-
-                cont.innerHTML = carteles.map(c => `
-                    <div class="border p-4 rounded-xl flex flex-col sm:flex-row justify-between sm:items-center gap-3 hover:bg-gray-50 transition bg-white shadow-sm">
-                        <div>
-                            <div class="flex items-center gap-2 mb-1">
-                                <span class="font-mono text-xs font-black bg-amber-100 text-amber-900 px-2 py-0.5 rounded border border-amber-200">
-                                    ${c.clave || 'Sin clave'}
-                                </span>
-                                <span class="text-xs font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded">
-                                    ${c.carrera || 'General'} • ${obtenerEtiquetaCortaNivel(c.nivel)}
-                                </span>
-                            </div>
-                            <p class="font-bold text-slate-800 text-base leading-snug">${c.titulo_cartel}</p>
-                            <p class="text-xs text-gray-500 mt-0.5 font-medium">Equipo: ${c.nombre_equipo} | Asesor(es): ${c.asesor_nombre || 'Sin Asesor'}</p>
-                            <p class="text-xs text-red-950 mt-1"><strong>Alumnos:</strong> ${c.participantes || 'No registrados'}</p>
-                        </div>
-                        <button onclick='prepararEvaluacionProfesor(${JSON.stringify(c)})' class="bg-red-600 hover:bg-red-700 text-white px-4 py-2.5 rounded-xl text-xs font-bold shadow transition self-end sm:self-auto whitespace-nowrap">
-                            Calificar Cartel
-                        </button>
-                    </div>
-                `).join('');
-
+                cartelesProfesorCache = Array.isArray(carteles) ? carteles : [];
+                renderizarListaCartelesProfesor(cartelesProfesorCache);
             } catch (err) {
                 cont.innerHTML = '<p class="text-red-500 text-xs italic">Error al cargar asignaciones.</p>';
             }
         }
 
         function prepararEvaluacionProfesor(cartel) {
+            if (!calificacionesAbiertas) {
+                alert('Las calificaciones están cerradas porque el evento ha finalizado. Ya no se reciben más evaluaciones.');
+                return;
+            }
             document.getElementById('eval-cartel-id').value = cartel.id;
             document.getElementById('cartel-eval-titulo').innerText = cartel.titulo_cartel;
             document.getElementById('cartel-eval-equipo').innerText = `Equipo: ${cartel.nombre_equipo} | Área: ${cartel.carrera || 'General'} | Asesor(es): ${cartel.asesor_nombre || 'Sin Asesor'}`;
@@ -3580,6 +3829,11 @@
 
         document.getElementById('form-evaluar-profesor').onsubmit = async (e) => {
             e.preventDefault();
+            if (!calificacionesAbiertas) {
+                alert('Las calificaciones están cerradas porque el evento ha finalizado. Ya no se reciben más evaluaciones.');
+                aplicarEstadoCalificacionesUI();
+                return;
+            }
             const form = e.currentTarget;
             const btnSubmit = form.querySelector('button[type="submit"]');
 
@@ -3616,6 +3870,10 @@
                         reiniciarEstrellas('eval');
                         cargarDashboardProfesor();
                     } else {
+                        if (data && data.calificaciones_cerradas) {
+                            calificacionesAbiertas = false;
+                            aplicarEstadoCalificacionesUI();
+                        }
                         alert(data.error);
                     }
                 } catch (err) {
@@ -3951,6 +4209,11 @@
                     document.getElementById('metric-administradores').innerText = metricas.administradores || 0;
                 }
                 document.getElementById('metric-evaluaciones').innerText = metricas.evaluaciones || 0;
+                if (typeof metricas.calificaciones_abiertas === 'boolean') {
+                    calificacionesAbiertas = metricas.calificaciones_abiertas;
+                    calificacionesCerradoEn = metricas.cerrado_en || null;
+                    aplicarEstadoCalificacionesUI();
+                }
 
                 if (usuarioActual) {
                     const infoSesion = document.getElementById('admin-info-sesion');
@@ -5569,6 +5832,10 @@
                 alert("Acceso restringido: Solo los profesores/jueces con sesión iniciada pueden acceder a la evaluación de Maestro Invitado.");
                 return;
             }
+            if (!calificacionesAbiertas) {
+                alert("Las calificaciones están cerradas porque el evento ha finalizado. Ya no se reciben más evaluaciones.");
+                return;
+            }
             const badgeCuenta = document.getElementById('invitado-nombre-cuenta');
             if (badgeCuenta) {
                 badgeCuenta.innerText = usuarioActual.nombre || 'Profesor Evaluador';
@@ -5630,13 +5897,22 @@
                 reiniciarEstrellas('invitado');
 
                 const alertaCompleto = document.getElementById('invitado-alerta-completo');
+                const alertaCerrado = document.getElementById('invitado-alerta-cerrado');
                 const formEval = document.getElementById('form-evaluar-invitado');
 
-                if (!data.puede_evaluar) {
+                if (data.calificaciones_abiertas === false) {
+                    calificacionesAbiertas = false;
+                    aplicarEstadoCalificacionesUI();
+                    alertaCompleto.classList.add('hidden');
+                    if (alertaCerrado) alertaCerrado.classList.remove('hidden');
+                    formEval.classList.add('hidden');
+                } else if (!data.puede_evaluar || data.ya_completo_3) {
                     alertaCompleto.classList.remove('hidden');
+                    if (alertaCerrado) alertaCerrado.classList.add('hidden');
                     formEval.classList.add('hidden');
                 } else {
                     alertaCompleto.classList.add('hidden');
+                    if (alertaCerrado) alertaCerrado.classList.add('hidden');
                     formEval.classList.remove('hidden');
                 }
 
@@ -5655,6 +5931,12 @@
             if (!usuarioActual || usuarioActual.rol !== 'profesor') {
                 alert("Acceso restringido: Solo los profesores/jueces pueden registrar evaluaciones de invitado.");
                 cerrarModalInvitado();
+                return;
+            }
+            if (!calificacionesAbiertas) {
+                alert("Las calificaciones están cerradas porque el evento ha finalizado. Ya no se reciben más evaluaciones.");
+                cerrarModalInvitado();
+                aplicarEstadoCalificacionesUI();
                 return;
             }
 
@@ -5695,6 +5977,11 @@
                         if (usuarioActual && usuarioActual.rol === 'profesor') cargarDashboardProfesor();
                         if (usuarioActual && usuarioActual.rol === 'admin') cargarAdminDashboard();
                     } else {
+                        if (data && data.calificaciones_cerradas) {
+                            calificacionesAbiertas = false;
+                            cerrarModalInvitado();
+                            aplicarEstadoCalificacionesUI();
+                        }
                         alert(data.error || "Error al registrar la evaluación");
                     }
                 } catch (err) {
