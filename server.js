@@ -244,6 +244,15 @@ function normalizarCarreraIndividual(carreraRaw = '') {
     if (!limpia) return '';
     const norm = normalizarTextoCarrera(limpia);
     if (norm === 'quimica' || norm === 'quimicas') return 'Químicas';
+    if (norm === 'ingenieria biomedica' || norm === 'ing biomedica' || norm === 'ing. biomedica') {
+        return 'Ingeniería Biomédica';
+    }
+    if (norm === 'ingenieria en biotecnologia' || norm === 'ingenieria biotecnologia' || norm === 'biotecnologia') {
+        return 'Ingeniería en Biotecnología';
+    }
+    if (norm === 'quimico farmaceutico biotecnologo' || norm === 'qfbt') {
+        return 'Químico Farmacéutico Biotecnólogo';
+    }
     if (
         norm === 'fisioterapia' ||
         norm === 'fisiologia' ||
@@ -327,7 +336,7 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         return 'Arte, Diseño y Arquitectura';
     }
 
-    // 3. Ciencias de la Salud (antes que Ingeniería por "Química / QFBT / Químico Farmacéutico Biotecnólogo")
+    // 3. Ciencias de la Salud (antes que Ingeniería por "Ingeniería Biomédica", "Ingeniería en Biotecnología", "Químicas" y "QFBT / Químico Farmacéutico Biotecnólogo")
     if (
         c.includes('salud') ||
         c.includes('medicin') ||
@@ -339,6 +348,8 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         c.includes('cfd') ||
         c.includes('cultura fisica') ||
         c.includes('deporte') ||
+        c.includes('biomedic') ||
+        c.includes('biotecnolog') ||
         (c.includes('quimic') && !c.includes('ingenier')) ||
         c.includes('odontologi') ||
         c.includes('dentista') ||
@@ -349,7 +360,7 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         return 'Ciencias de la Salud';
     }
 
-    // 4. Ingeniería (engloba Ingeniería general, Ingenierías, Mecatrónica, Sistemas, Industrial, Biotecnología, etc.)
+    // 4. Ingeniería (engloba Ingeniería general, Ingenierías, Mecatrónica, Sistemas, Industrial, etc.)
     if (
         c.includes('ingenier') ||
         c.includes('mecatronic') ||
@@ -357,7 +368,6 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         c.includes('computacion') ||
         c.includes('industrial') ||
         c.includes('civil') ||
-        c.includes('biotecnolog') ||
         c.includes('software') ||
         c.includes('energia') ||
         c.includes('sustentable') ||
@@ -367,7 +377,6 @@ function obtenerAreaGeneralIndividual(carreraRaw = '') {
         c.includes('ambiental') ||
         c.includes('petrol') ||
         c.includes('datos') ||
-        c.includes('biomedic') ||
         c.includes('quimic')
     ) {
         return 'Ingeniería';
